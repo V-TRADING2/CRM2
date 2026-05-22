@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — VTRADING CRM</title>
+  <meta name="description" content="Dashboard principal del CRM de call center VTRADING">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="/js/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ─── Sidebar ────────────────────────────────────────────────── -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon">📊</div>
+        <div>
+          <div class="logo-text">VTRADING</div>
+          <div class="logo-sub">CRM Call Center</div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <span class="nav-section-label">Principal</span>
+        <a href="/dashboard" class="nav-item active" id="nav-dashboard">
+          <span class="icon">🏠</span> Dashboard
+        </a>
+        <a href="/pages/prospectos.html" class="nav-item" id="nav-prospectos">
+          <span class="icon">👥</span> Prospectos
+        </a>
+        <a href="/pages/llamadas.html" class="nav-item" id="nav-llamadas">
+          <span class="icon">📞</span> Llamadas
+        </a>
+        <a href="/pages/agenda.html" class="nav-item" id="nav-agenda">
+          <span class="icon">📅</span> Agenda
+          <span class="badge" id="badge-seguimientos" style="display:none">0</span>
+        </a>
+        <span class="nav-section-label">Análisis</span>
+        <a href="/pages/reportes.html" class="nav-item" id="nav-reportes">
+          <span class="icon">📈</span> Reportes
+        </a>
+        <span class="nav-section-label">Configuración</span>
+        <a href="/pages/configuracion.html" class="nav-item" id="nav-config">
+          <span class="icon">⚙️</span> Configuración
+        </a>
+        <a href="/pages/microsip.html" class="nav-item" id="nav-microsip">
+          <span class="icon">🔗</span> Microsip
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-card" onclick="mostrarMenuUsuario()">
+          <div class="user-avatar" id="userAvatar">A</div>
+          <div class="user-info">
+            <div class="user-name" id="userName">Cargando...</div>
+            <div class="user-role" id="userRole">—</div>
+          </div>
+          <span style="margin-left:auto; color:var(--text-muted); font-size:12px">⋮</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ─── Topbar ─────────────────────────────────────────────────── -->
+    <header class="topbar">
+      <div>
+        <div class="topbar-title" id="pageTitle">Dashboard</div>
+        <div class="topbar-subtitle" id="pageSubtitle">Resumen general de operaciones</div>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-date" id="topbarDate"></div>
+        <button class="btn btn-primary btn-sm" onclick="window.location.href='/pages/prospectos.html?nuevo=1'">
+          + Nuevo Prospecto
+        </button>
+        <button class="btn btn-secondary btn-sm" onclick="logout()" id="btnLogout">Salir</button>
+      </div>
+    </header>
+
+    <!-- ─── Main Content ───────────────────────────────────────────── -->
+    <main class="main-content" id="mainContent">
+      <!-- Stats Grid -->
+      <div class="stat-grid" id="statsGrid">
+        <div class="stat-card blue">
+          <div class="stat-icon">📞</div>
+          <div class="stat-value" id="statLlamadasHoy">—</div>
+          <div class="stat-label">Llamadas hoy</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="statVentasHoy">—</div>
+          <div class="stat-label">Ventas hoy</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-icon">👥</div>
+          <div class="stat-value" id="statProspectos">—</div>
+          <div class="stat-label">Total prospectos</div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-icon">📅</div>
+          <div class="stat-value" id="statSeguimientos">—</div>
+          <div class="stat-label">Seguimientos hoy</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon">📊</div>
+          <div class="stat-value" id="statSemana">—</div>
+          <div class="stat-label">Llamadas (7 días)</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-bottom:24px;">
+        <div class="card">
+          <div class="card-title">Llamadas por día (últimos 14 días)</div>
+          <div class="chart-container" style="height:200px">
+            <canvas id="chartLlamadas"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Prospectos por etapa</div>
+          <div class="chart-container" style="height:200px">
+            <canvas id="chartEtapas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resultados de hoy + Seguimientos pendientes -->
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+        <div class="card">
+          <div class="card-title">Resultados de llamadas — Hoy</div>
+          <div id="resultadosHoy">
+            <div class="loading-overlay"><div class="spinner"></div> Cargando...</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">📅 Seguimientos pendientes hoy</div>
+          <div id="seguimientosPendientes">
+            <div class="loading-overlay"><div class="spinner"></div> Cargando...</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="/js/utils.js"></script>
+  <script>
+    // ─── Estado global ────────────────────────────────────────────────────────
+    let usuario = null;
+    let _chartLlamadas = null;
+    let _chartEtapas = null;
+    let _cargandoDashboard = false;
+
+    // ─── Auth check ───────────────────────────────────────────────────────────
+    async function init() {
+      let uStr;
+      try {
+        uStr = localStorage.getItem('usuario');
+      } catch(e) {
+        window.location.href = '/';
+        return;
+      }
+      if (!uStr) { window.location.href = '/'; return; }
+
+      try {
+        usuario = JSON.parse(uStr);
+      } catch(e) {
+        localStorage.removeItem('usuario');
+        window.location.href = '/';
+        return;
+      }
+
+      if (!usuario || !usuario.id || !usuario.nombre) {
+        localStorage.removeItem('usuario');
+        window.location.href = '/';
+        return;
+      }
+
+      document.getElementById('userName').textContent = usuario.nombre;
+      document.getElementById('userRole').textContent = {admin:'Administrador', supervisor:'Supervisor', agente:'Agente'}[usuario.rol] || usuario.rol;
+      document.getElementById('userAvatar').textContent = usuario.nombre.charAt(0).toUpperCase();
+
+      if (usuario.rol === 'agente') {
+        const rEl = document.getElementById('nav-reportes');
+        const cEl = document.getElementById('nav-config');
+        if (rEl) rEl.style.display = 'none';
+        if (cEl) cEl.style.display = 'none';
+      }
+
+      actualizarFecha();
+      // Cargar datos sin bloquear — errores de API no deben recargar la página
+      cargarDashboard();
+      cargarBadgeSeguimientos();
+    }
+
+    function actualizarFecha() {
+      const ahora = new Date();
+      const el = document.getElementById('topbarDate');
+      if (el) el.textContent =
+        ahora.toLocaleDateString('es-MX', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+    }
+
+    async function cargarBadgeSeguimientos() {
+      try {
+        const data = await apiData('/api/seguimientos/pendientes-hoy');
+        if (!data) return;
+        const badge = document.getElementById('badge-seguimientos');
+        if (!badge) return;
+        if (data.length > 0) {
+          badge.textContent = data.length;
+          badge.style.display = 'inline-block';
+        } else {
+          badge.style.display = 'none';
+        }
+      } catch (e) { /* silencioso */ }
+    }
+
+    async function cargarDashboard() {
+      // Evitar llamadas simultáneas
+      if (_cargandoDashboard) return;
+      _cargandoDashboard = true;
+      try {
+        const [resumen, porDia, seguimientosPendientes] = await Promise.all([
+          apiData('/api/reportes/resumen'),
+          apiData('/api/reportes/llamadas-por-dia?dias=14'),
+          apiData('/api/seguimientos/pendientes-hoy')
+        ]);
+
+        if (!resumen || !porDia || !seguimientosPendientes) return;
+
+        // Stats
+        document.getElementById('statLlamadasHoy').textContent = resumen.llamadasHoy ?? '—';
+        document.getElementById('statVentasHoy').textContent = resumen.ventasHoy ?? '—';
+        document.getElementById('statProspectos').textContent = resumen.prospectos ?? '—';
+        document.getElementById('statSeguimientos').textContent = resumen.seguimientosHoy ?? '—';
+        document.getElementById('statSemana').textContent = resumen.llamadasSemana ?? '—';
+
+        // Chart llamadas por día — destruir instancia previa si existe
+        const labels = porDia.map(d => {
+          const f = new Date(d.fecha + 'T12:00:00');
+          return f.toLocaleDateString('es-MX', { month:'short', day:'numeric' });
+        });
+        if (_chartLlamadas) { _chartLlamadas.destroy(); _chartLlamadas = null; }
+        _chartLlamadas = new Chart(document.getElementById('chartLlamadas'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Llamadas', data: porDia.map(d => d.total), borderColor: '#3b82f6',
+                backgroundColor: 'rgba(59,130,246,0.1)', tension: 0.4, fill: true, pointRadius: 4 },
+              { label: 'Ventas', data: porDia.map(d => d.ventas), borderColor: '#10b981',
+                backgroundColor: 'rgba(16,185,129,0.1)', tension: 0.4, fill: true, pointRadius: 4 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#94a3b8', font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: '#475569', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' } },
+              y: { ticks: { color: '#475569', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,0.04)' }, beginAtZero: true }
+            }
+          }
+        });
+
+        // Chart etapas
+        const etapasLabels = { nuevo:'Nuevo', contactado:'Contactado', interesado:'Interesado',
+                               propuesta:'Propuesta', cerrado:'Cerrado', perdido:'Perdido' };
+        const etapasData = resumen.prospectosPorEtapa || [];
+        if (_chartEtapas) { _chartEtapas.destroy(); _chartEtapas = null; }
+        _chartEtapas = new Chart(document.getElementById('chartEtapas'), {
+          type: 'doughnut',
+          data: {
+            labels: etapasData.map(e => etapasLabels[e.etapa] || e.etapa),
+            datasets: [{ data: etapasData.map(e => e.total),
+              backgroundColor: ['#3b82f6','#06b6d4','#10b981','#8b5cf6','#22c55e','#ef4444'],
+              borderWidth: 0, hoverOffset: 4 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, cutout: '65%',
+            plugins: { legend: { position: 'right', labels: { color: '#94a3b8', font: { size: 11 }, padding: 8 } } }
+          }
+        });
+
+        // Resultados de hoy
+        const resultadosMap = {
+          venta:'✅ Venta', interesado:'🔥 Interesado', sin_respuesta:'📵 Sin respuesta',
+          no_interesado:'❌ No interesado', promesa_pago:'💰 Promesa de pago',
+          cita:'📅 Cita agendada', buzon:'📬 Buzón'
+        };
+        const totalR = (resumen.resultadosHoy || []).reduce((a, r) => a + r.total, 0) || 1;
+        const html = (resumen.resultadosHoy || []).length === 0
+          ? '<div class="empty-state"><div class="empty-icon">📞</div><div class="empty-title">Sin llamadas hoy</div></div>'
+          : (resumen.resultadosHoy || []).map(r => `
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+              <div style="font-size:13px;flex:1">${resultadosMap[r.resultado] || r.resultado}</div>
+              <div class="progress-bar" style="flex:2">
+                <div class="progress-fill" style="width:${Math.round(r.total/totalR*100)}%;background:var(--accent)"></div>
+              </div>
+              <div style="font-size:13px;font-weight:700;min-width:24px;text-align:right">${r.total}</div>
+            </div>`).join('');
+        document.getElementById('resultadosHoy').innerHTML = html;
+
+        // Seguimientos pendientes
+        const htmlSeg = seguimientosPendientes.length === 0
+          ? '<div class="empty-state"><div class="empty-icon">🎉</div><div class="empty-title">Sin pendientes hoy</div><div class="empty-sub">¡Todo al día!</div></div>'
+          : seguimientosPendientes.slice(0, 6).map(s => `
+            <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+              <div style="font-size:20px">${{llamada:'📞',email:'📧',visita:'🚗',whatsapp:'💬'}[s.tipo]||'📅'}</div>
+              <div style="flex:1">
+                <div style="font-weight:600;font-size:13px">${s.prospecto_nombre}</div>
+                <div style="font-size:11px;color:var(--text-muted)">${s.telefono||''} · ${new Date(s.fecha_hora).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}</div>
+              </div>
+              <button onclick="completarSeguimiento(${s.id})" class="btn btn-success btn-sm">✓</button>
+            </div>`).join('');
+        document.getElementById('seguimientosPendientes').innerHTML = htmlSeg;
+
+      } catch (e) {
+        console.error('Error al cargar dashboard:', e);
+      } finally {
+        _cargandoDashboard = false;
+      }
+    }
+
+    async function completarSeguimiento(id) {
+      try {
+        await apiData(`/api/seguimientos/${id}/completar`, { method: 'PATCH' });
+        toast('Seguimiento completado ✓', 'success');
+        cargarBadgeSeguimientos();
+        cargarDashboard();
+      } catch (e) {
+        toast('Error al completar seguimiento', 'error');
+      }
+    }
+
+    async function logout() {
+      try { await fetch('/api/auth/logout', { method: 'POST' }); } catch (e) {}
+      localStorage.removeItem('usuario');
+      window.location.href = '/';
+    }
+
+    function mostrarMenuUsuario() {
+      if (confirm('¿Deseas cerrar sesión?')) logout();
+    }
+
+    // Iniciar solo una vez al cargar
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agenda — VTRADING CRM</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">📊</div><div><div class="logo-text">VTRADING</div><div class="logo-sub">CRM Call Center</div></div></div>
+    <nav class="sidebar-nav">
+      <span class="nav-section-label">Principal</span>
+      <a href="/dashboard" class="nav-item"><span class="icon">🏠</span> Dashboard</a>
+      <a href="/pages/prospectos.html" class="nav-item"><span class="icon">👥</span> Prospectos</a>
+      <a href="/pages/llamadas.html" class="nav-item"><span class="icon">📞</span> Llamadas</a>
+      <a href="/pages/agenda.html" class="nav-item active"><span class="icon">📅</span> Agenda <span class="badge" id="badge-seguimientos" style="display:none">0</span></a>
+      <span class="nav-section-label">Análisis</span>
+      <a href="/pages/reportes.html" class="nav-item admin-only"><span class="icon">📈</span> Reportes</a>
+      <span class="nav-section-label">Configuración</span>
+      <a href="/pages/configuracion.html" class="nav-item admin-only"><span class="icon">⚙️</span> Configuración</a>
+      <a href="/pages/microsip.html" class="nav-item"><span class="icon">🔗</span> Microsip</a>
+    </nav>
+    <div class="sidebar-footer"><div class="user-card" onclick="if(confirm('¿Cerrar sesión?'))logout()"><div class="user-avatar" id="userAvatar">A</div><div class="user-info"><div class="user-name" id="userName">…</div><div class="user-role" id="userRole">…</div></div></div></div>
+  </aside>
+
+  <header class="topbar">
+    <div><div class="topbar-title">Agenda</div><div class="topbar-subtitle">Seguimientos y recordatorios</div></div>
+    <div class="topbar-right">
+      <button class="btn btn-primary btn-sm" onclick="abrirNuevo()">+ Nuevo seguimiento</button>
+      <button class="btn btn-secondary btn-sm" onclick="logout()">Salir</button>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- Tabs -->
+    <div style="display:flex;gap:16px;margin-bottom:20px;align-items:center">
+      <div class="tabs" style="max-width:300px">
+        <button class="tab active" onclick="setVista('pendientes')" id="tabPend">🕐 Pendientes</button>
+        <button class="tab" onclick="setVista('todos')" id="tabTodos">📋 Todos</button>
+      </div>
+      <div class="filter-bar" style="margin:0">
+        <input type="date" class="form-control" id="filtroDesde" style="width:140px" onchange="cargar()">
+        <input type="date" class="form-control" id="filtroHasta" style="width:140px" onchange="cargar()">
+        <select class="form-control admin-only" id="filtroAgente" style="width:160px" onchange="cargar()">
+          <option value="">Todos los agentes</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Lista de seguimientos -->
+    <div id="listaSeguimientos"></div>
+  </main>
+</div>
+
+<!-- Modal nuevo seguimiento -->
+<div class="modal-overlay" id="modalNuevo">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📅 Nuevo Seguimiento</div>
+      <button class="modal-close" onclick="cerrarModal()">×</button>
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label class="form-label">Prospecto *</label>
+      <input class="form-control" id="buscarP" placeholder="Buscar por nombre o teléfono..." oninput="buscarP()">
+      <div id="resBusqueda" style="background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius);margin-top:4px;display:none;max-height:160px;overflow-y:auto"></div>
+    </div>
+    <div id="pSelCard" style="display:none;background:var(--bg-surface);border-radius:var(--radius);padding:12px;margin-bottom:14px">
+      <div style="font-weight:700" id="pSelNombreAg">—</div>
+      <div style="font-size:12px;color:var(--text-muted)" id="pSelTelAg">—</div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Fecha y hora *</label>
+        <input class="form-control" type="datetime-local" id="nFecha">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tipo</label>
+        <select class="form-control" id="nTipo">
+          <option value="llamada">📞 Llamada</option>
+          <option value="email">📧 Email</option>
+          <option value="visita">🚗 Visita</option>
+          <option value="whatsapp">💬 WhatsApp</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:12px">
+      <label class="form-label">Descripción</label>
+      <textarea class="form-control" id="nDesc" placeholder="Motivo del seguimiento..."></textarea>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarSeguimiento()" id="btnGuardar">💾 Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="/js/utils.js"></script>
+<script>
+let vistaActual = 'pendientes';
+let selProspectoId = null;
+
+async function init() {
+  const u = await loadSidebarUser();
+  if (!u) { window.location.href='/'; return; }
+  const hoy = new Date().toISOString().slice(0,10);
+  const fin = new Date(Date.now() + 7*86400000).toISOString().slice(0,10);
+  document.getElementById('filtroDesde').value = hoy;
+  document.getElementById('filtroHasta').value = fin;
+  const agentes = await api('/api/usuarios');
+  document.getElementById('filtroAgente').innerHTML =
+    '<option value="">Todos los agentes</option>' +
+    agentes.map(a=>`<option value="${a.id}">${a.nombre}</option>`).join('');
+  cargar();
+}
+
+function setVista(v) {
+  vistaActual = v;
+  document.getElementById('tabPend').classList.toggle('active', v==='pendientes');
+  document.getElementById('tabTodos').classList.toggle('active', v==='todos');
+  cargar();
+}
+
+async function cargar() {
+  const desde = document.getElementById('filtroDesde').value;
+  const hasta = document.getElementById('filtroHasta').value;
+  const agente = document.getElementById('filtroAgente').value;
+  const params = new URLSearchParams();
+  if (desde) params.set('fecha_desde', desde);
+  if (hasta) params.set('fecha_hasta', hasta);
+  if (agente) params.set('agente_id', agente);
+  if (vistaActual === 'pendientes') params.set('completado', '0');
+
+  const data = await api(`/api/seguimientos?${params}`);
+  if (!data) return;
+
+  const tipos = {llamada:'📞',email:'📧',visita:'🚗',whatsapp:'💬'};
+  const lista = document.getElementById('listaSeguimientos');
+  if (data.length === 0) {
+    lista.innerHTML = `<div class="empty-state"><div class="empty-icon">🎉</div><div class="empty-title">${vistaActual==='pendientes'?'¡Sin pendientes!':'Sin seguimientos'}</div><div class="empty-sub">Todo al día en este período</div></div>`;
+    return;
+  }
+
+  // Agrupar por fecha
+  const grupos = {};
+  data.forEach(s => {
+    const fecha = new Date(s.fecha_hora).toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'});
+    if (!grupos[fecha]) grupos[fecha] = [];
+    grupos[fecha].push(s);
+  });
+
+  lista.innerHTML = Object.entries(grupos).map(([fecha, segs]) => `
+    <div style="margin-bottom:20px">
+      <div style="font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">${fecha}</div>
+      ${segs.map(s => `
+        <div class="card" style="padding:16px;margin-bottom:8px;display:flex;align-items:center;gap:16px;${s.completado?'opacity:0.6':''}">
+          <div style="font-size:28px">${tipos[s.tipo]||'📅'}</div>
+          <div style="flex:1">
+            <div style="font-weight:700;margin-bottom:2px">${s.prospecto_nombre}</div>
+            <div style="font-size:12px;color:var(--text-secondary)">${s.telefono||''}</div>
+            ${s.descripcion?`<div style="font-size:13px;color:var(--text-secondary);margin-top:4px">${s.descripcion}</div>`:''}
+          </div>
+          <div style="text-align:right">
+            <div style="font-weight:700;font-size:15px">${new Date(s.fecha_hora).toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}</div>
+            <div style="font-size:11px;color:var(--text-muted)">${s.agente_nombre||''}</div>
+          </div>
+          ${s.completado
+            ? `<span class="badge badge-green">✓ Completado</span>`
+            : `<div style="display:flex;gap:8px">
+                <button class="btn btn-success btn-sm" onclick="completar(${s.id})">✓ Completar</button>
+                <button class="btn btn-danger btn-sm" onclick="eliminar(${s.id})">🗑</button>
+               </div>`}
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+async function completar(id) {
+  await api(`/api/seguimientos/${id}/completar`, {method:'PATCH'});
+  toast('Seguimiento completado ✓', 'success');
+  cargar(); loadSidebarUser();
+}
+async function eliminar(id) {
+  if (!confirm('¿Eliminar este seguimiento?')) return;
+  await api(`/api/seguimientos/${id}`, {method:'DELETE'});
+  toast('Eliminado', 'info'); cargar();
+}
+
+function abrirNuevo() {
+  selProspectoId = null;
+  document.getElementById('buscarP').value = '';
+  document.getElementById('pSelCard').style.display = 'none';
+  document.getElementById('resBusqueda').style.display = 'none';
+  document.getElementById('nDesc').value = '';
+  const now = new Date(); now.setMinutes(0);
+  document.getElementById('nFecha').value = now.toISOString().slice(0,16);
+  document.getElementById('modalNuevo').classList.add('open');
+}
+function cerrarModal() { document.getElementById('modalNuevo').classList.remove('open'); }
+
+let busqT;
+async function buscarP() {
+  clearTimeout(busqT);
+  const q = document.getElementById('buscarP').value;
+  if (q.length < 2) { document.getElementById('resBusqueda').style.display='none'; return; }
+  busqT = setTimeout(async () => {
+    const data = await api(`/api/prospectos?buscar=${encodeURIComponent(q)}&limit=8`);
+    const div = document.getElementById('resBusqueda');
+    if (!data?.data?.length) { div.innerHTML='<div style="padding:10px;color:var(--text-muted);font-size:13px">Sin resultados</div>'; div.style.display=''; return; }
+    div.innerHTML = data.data.map(p=>`
+      <div onclick="selP(${p.id},'${p.nombre} ${p.apellido||''}','${p.telefono||''}')"
+           style="padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--border);font-size:13px"
+           onmouseover="this.style.background='var(--bg-card-hover)'" onmouseout="this.style.background=''">
+        <div style="font-weight:600">${p.nombre} ${p.apellido||''}</div>
+        <div style="font-size:11px;color:var(--text-muted)">${p.telefono||''} ${p.empresa?'· '+p.empresa:''}</div>
+      </div>`).join('');
+    div.style.display = '';
+  }, 300);
+}
+function selP(id, nombre, tel) {
+  selProspectoId = id;
+  document.getElementById('pSelNombreAg').textContent = nombre;
+  document.getElementById('pSelTelAg').textContent = tel;
+  document.getElementById('pSelCard').style.display = '';
+  document.getElementById('resBusqueda').style.display = 'none';
+  document.getElementById('buscarP').value = nombre;
+}
+async function guardarSeguimiento() {
+  if (!selProspectoId) { toast('Selecciona un prospecto', 'error'); return; }
+  const fecha = document.getElementById('nFecha').value;
+  if (!fecha) { toast('Indica la fecha y hora', 'error'); return; }
+  const btn = document.getElementById('btnGuardar'); btn.disabled = true;
+  try {
+    await api('/api/seguimientos', { method:'POST', body: JSON.stringify({
+      prospecto_id: selProspectoId,
+      fecha_hora: fecha,
+      tipo: document.getElementById('nTipo').value,
+      descripcion: document.getElementById('nDesc').value
+    })});
+    toast('Seguimiento agendado ✓', 'success');
+    cerrarModal(); cargar(); loadSidebarUser();
+  } catch(e) { toast(e.message, 'error'); }
+  btn.disabled = false;
+}
+document.getElementById('modalNuevo').addEventListener('click', e => { if(e.target===e.currentTarget) cerrarModal(); });
+init();
+</script>
+</body>
+</html>

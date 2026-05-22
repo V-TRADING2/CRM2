@@ -1,0 +1,297 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Llamadas — VTRADING CRM</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">📊</div><div><div class="logo-text">VTRADING</div><div class="logo-sub">CRM Call Center</div></div></div>
+    <nav class="sidebar-nav">
+      <span class="nav-section-label">Principal</span>
+      <a href="/dashboard" class="nav-item"><span class="icon">🏠</span> Dashboard</a>
+      <a href="/pages/prospectos.html" class="nav-item"><span class="icon">👥</span> Prospectos</a>
+      <a href="/pages/llamadas.html" class="nav-item active"><span class="icon">📞</span> Llamadas</a>
+      <a href="/pages/agenda.html" class="nav-item"><span class="icon">📅</span> Agenda <span class="badge" id="badge-seguimientos" style="display:none">0</span></a>
+      <span class="nav-section-label">Análisis</span>
+      <a href="/pages/reportes.html" class="nav-item admin-only"><span class="icon">📈</span> Reportes</a>
+      <span class="nav-section-label">Configuración</span>
+      <a href="/pages/configuracion.html" class="nav-item admin-only"><span class="icon">⚙️</span> Configuración</a>
+      <a href="/pages/microsip.html" class="nav-item"><span class="icon">🔗</span> Microsip</a>
+    </nav>
+    <div class="sidebar-footer"><div class="user-card" onclick="if(confirm('¿Cerrar sesión?'))logout()"><div class="user-avatar" id="userAvatar">A</div><div class="user-info"><div class="user-name" id="userName">…</div><div class="user-role" id="userRole">…</div></div></div></div>
+  </aside>
+
+  <header class="topbar">
+    <div><div class="topbar-title">Llamadas</div><div class="topbar-subtitle">Registro y seguimiento de llamadas</div></div>
+    <div class="topbar-right">
+      <button class="btn btn-primary btn-sm" onclick="abrirRegistrar()">📞 Registrar llamada</button>
+      <button class="btn btn-secondary btn-sm" onclick="logout()">Salir</button>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- Stats rápidas -->
+    <div class="stat-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px" id="statsLlamadas">
+      <div class="stat-card blue"><div class="stat-icon">📞</div><div class="stat-value" id="sTotal">—</div><div class="stat-label">Total hoy</div></div>
+      <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-value" id="sVentas">—</div><div class="stat-label">Ventas</div></div>
+      <div class="stat-card yellow"><div class="stat-icon">🔥</div><div class="stat-value" id="sInteresados">—</div><div class="stat-label">Interesados</div></div>
+      <div class="stat-card red"><div class="stat-icon">📵</div><div class="stat-value" id="sSinRes">—</div><div class="stat-label">Sin respuesta</div></div>
+    </div>
+
+    <!-- Timer de llamada activa -->
+    <div class="glass-card" style="padding:20px;margin-bottom:20px;display:flex;align-items:center;gap:20px" id="timerCard" style="display:none">
+      <div style="font-size:32px">📞</div>
+      <div style="flex:1">
+        <div style="font-weight:700;margin-bottom:2px" id="timerNombre">Llamada en curso...</div>
+        <div style="font-size:24px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums" id="timerDisplay">0:00</div>
+      </div>
+      <button class="btn btn-danger" onclick="terminarLlamada()">⏹ Terminar</button>
+    </div>
+
+    <!-- Filtros -->
+    <div class="filter-bar">
+      <input type="date" class="form-control" id="filtroDesde" style="width:150px" onchange="cargarLlamadas()">
+      <input type="date" class="form-control" id="filtroHasta" style="width:150px" onchange="cargarLlamadas()">
+      <select class="form-control" id="filtroResultado" style="width:160px" onchange="cargarLlamadas()">
+        <option value="">Todos los resultados</option>
+        <option value="venta">✅ Venta</option>
+        <option value="interesado">🔥 Interesado</option>
+        <option value="sin_respuesta">📵 Sin respuesta</option>
+        <option value="no_interesado">❌ No interesado</option>
+        <option value="promesa_pago">💰 Promesa pago</option>
+        <option value="cita">📅 Cita</option>
+        <option value="buzon">📬 Buzón</option>
+      </select>
+      <select class="form-control admin-only" id="filtroAgente" style="width:160px" onchange="cargarLlamadas()">
+        <option value="">Todos los agentes</option>
+      </select>
+      <span id="totalLlamadas" style="margin-left:auto;font-size:12px;color:var(--text-muted)"></span>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Prospecto</th><th>Teléfono</th><th>Tipo</th><th>Resultado</th>
+            <th>Duración</th><th>Agente</th><th>Notas</th><th>Fecha</th>
+          </tr>
+        </thead>
+        <tbody id="tablaLlamadas">
+          <tr><td colspan="8"><div class="loading-overlay"><div class="spinner"></div></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:14px;justify-content:flex-end">
+      <button class="btn btn-secondary btn-sm" id="btnPrev" onclick="cambiarPagina(-1)">← Anterior</button>
+      <span id="pageInfo" style="font-size:12px;color:var(--text-muted)"></span>
+      <button class="btn btn-secondary btn-sm" id="btnNext" onclick="cambiarPagina(1)">Siguiente →</button>
+    </div>
+  </main>
+</div>
+
+<!-- Modal Registrar Llamada -->
+<div class="modal-overlay" id="modalRegistrar">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📞 Registrar Llamada</div>
+      <button class="modal-close" onclick="cerrarModal('modalRegistrar')">×</button>
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label class="form-label">Buscar prospecto *</label>
+      <input class="form-control" id="buscarProspecto" placeholder="Nombre o teléfono..." oninput="buscarProspectoFn()">
+      <div id="resultadosBusqueda" style="background:var(--bg-surface);border:1px solid var(--border);border-radius:var(--radius);margin-top:4px;display:none;max-height:180px;overflow-y:auto"></div>
+    </div>
+    <div id="prospectoSeleccionado" style="background:var(--bg-surface);border-radius:var(--radius);padding:12px;margin-bottom:14px;display:none">
+      <div style="font-weight:700" id="pSelNombre">—</div>
+      <div style="font-size:12px;color:var(--text-muted)" id="pSelTel">—</div>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Tipo</label>
+        <select class="form-control" id="rTipo">
+          <option value="saliente">📤 Saliente</option>
+          <option value="entrante">📥 Entrante</option>
+          <option value="whatsapp">💬 WhatsApp</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Resultado *</label>
+        <select class="form-control" id="rResultado">
+          <option value="sin_respuesta">📵 Sin respuesta</option>
+          <option value="interesado">🔥 Interesado</option>
+          <option value="venta">✅ Venta</option>
+          <option value="no_interesado">❌ No interesado</option>
+          <option value="promesa_pago">💰 Promesa pago</option>
+          <option value="cita">📅 Cita agendada</option>
+          <option value="buzon">📬 Buzón</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group" style="margin-top:12px">
+      <label class="form-label">Notas</label>
+      <textarea class="form-control" id="rNotas" placeholder="Comentarios de la llamada..."></textarea>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px;align-items:center">
+      <button class="btn btn-secondary" onclick="iniciarTimer()" id="btnTimer">▶ Iniciar timer</button>
+      <div style="font-size:13px;color:var(--text-muted)" id="timerSmall">0:00</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="cerrarModal('modalRegistrar')">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarLlamada()" id="btnGuardarLlamada">💾 Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="/js/utils.js"></script>
+<script>
+let paginaActual = 1; const POR_PAGINA = 50;
+let timerInterval = null; let timerSeg = 0;
+let prospectoSelId = null;
+
+async function init() {
+  const u = await loadSidebarUser();
+  if (!u) { window.location.href = '/'; return; }
+  // Fechas default: hoy
+  const hoy = new Date().toISOString().slice(0,10);
+  document.getElementById('filtroDesde').value = hoy;
+  document.getElementById('filtroHasta').value = hoy;
+  // Cargar agentes
+  const agentes = await api('/api/usuarios');
+  document.getElementById('filtroAgente').innerHTML =
+    '<option value="">Todos los agentes</option>' +
+    agentes.map(a=>`<option value="${a.id}">${a.nombre}</option>`).join('');
+  cargarLlamadas();
+  cargarStatsHoy(u);
+}
+
+async function cargarStatsHoy(u) {
+  const hoy = new Date().toISOString().slice(0,10);
+  const data = await api(`/api/llamadas?fecha_desde=${hoy}&fecha_hasta=${hoy}&limit=1000`);
+  const calls = data?.data || [];
+  document.getElementById('sTotal').textContent = data?.total || 0;
+  document.getElementById('sVentas').textContent = calls.filter(c=>c.resultado==='venta').length;
+  document.getElementById('sInteresados').textContent = calls.filter(c=>c.resultado==='interesado').length;
+  document.getElementById('sSinRes').textContent = calls.filter(c=>c.resultado==='sin_respuesta').length;
+}
+
+async function cargarLlamadas() {
+  const desde = document.getElementById('filtroDesde').value;
+  const hasta = document.getElementById('filtroHasta').value;
+  const resultado = document.getElementById('filtroResultado').value;
+  const agente = document.getElementById('filtroAgente').value;
+  const params = new URLSearchParams({ page: paginaActual, limit: POR_PAGINA });
+  if (desde) params.set('fecha_desde', desde);
+  if (hasta) params.set('fecha_hasta', hasta);
+  if (resultado) params.set('resultado', resultado);
+  if (agente) params.set('agente_id', agente);
+
+  const data = await api(`/api/llamadas?${params}`);
+  if (!data) return;
+  document.getElementById('totalLlamadas').textContent = `${data.total} llamadas`;
+  const tbody = document.getElementById('tablaLlamadas');
+  if (data.data.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📞</div><div class="empty-title">Sin llamadas en este período</div></div></td></tr>`;
+  } else {
+    tbody.innerHTML = data.data.map(l=>`
+      <tr>
+        <td><div style="font-weight:600">${l.prospecto_nombre||'—'}</div></td>
+        <td><a href="tel:${l.prospecto_telefono}" style="color:var(--accent-light)">${l.prospecto_telefono||'—'}</a></td>
+        <td>${TIPO_LLAMADA_LABEL[l.tipo]||l.tipo}</td>
+        <td>${resultadoBadge(l.resultado)}</td>
+        <td style="font-variant-numeric:tabular-nums">${fmtDuracion(l.duracion_seg)}</td>
+        <td>${l.agente_nombre||'—'}</td>
+        <td style="color:var(--text-secondary);max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l.notas||'—'}</td>
+        <td style="color:var(--text-muted)">${fmtFechaHora(l.created_at)}</td>
+      </tr>`).join('');
+  }
+  const totalPags = Math.ceil(data.total / POR_PAGINA);
+  document.getElementById('pageInfo').textContent = `Pág. ${paginaActual} de ${totalPags||1}`;
+  document.getElementById('btnPrev').disabled = paginaActual <= 1;
+  document.getElementById('btnNext').disabled = paginaActual >= totalPags;
+}
+
+function cambiarPagina(dir) { paginaActual = Math.max(1, paginaActual + dir); cargarLlamadas(); }
+function cerrarModal(id) { document.getElementById(id).classList.remove('open'); }
+function abrirRegistrar() {
+  prospectoSelId = null; timerSeg = 0;
+  document.getElementById('rNotas').value = '';
+  document.getElementById('buscarProspecto').value = '';
+  document.getElementById('prospectoSeleccionado').style.display = 'none';
+  document.getElementById('resultadosBusqueda').style.display = 'none';
+  document.getElementById('timerSmall').textContent = '0:00';
+  document.getElementById('btnTimer').textContent = '▶ Iniciar timer';
+  clearInterval(timerInterval); timerInterval = null;
+  document.getElementById('modalRegistrar').classList.add('open');
+}
+
+let busqTimeout;
+async function buscarProspectoFn() {
+  clearTimeout(busqTimeout);
+  const q = document.getElementById('buscarProspecto').value;
+  if (q.length < 2) { document.getElementById('resultadosBusqueda').style.display='none'; return; }
+  busqTimeout = setTimeout(async () => {
+    const data = await api(`/api/prospectos?buscar=${encodeURIComponent(q)}&limit=8`);
+    const div = document.getElementById('resultadosBusqueda');
+    if (!data?.data?.length) { div.innerHTML='<div style="padding:10px;font-size:13px;color:var(--text-muted)">Sin resultados</div>'; div.style.display=''; return; }
+    div.innerHTML = data.data.map(p=>`
+      <div onclick="seleccionarProspecto(${p.id},'${p.nombre} ${p.apellido||''}','${p.telefono||''}')"
+           style="padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--border);font-size:13px;transition:background 0.1s"
+           onmouseover="this.style.background='var(--bg-card-hover)'" onmouseout="this.style.background=''">
+        <div style="font-weight:600">${p.nombre} ${p.apellido||''}</div>
+        <div style="font-size:11px;color:var(--text-muted)">${p.telefono||''} ${p.empresa?'· '+p.empresa:''}</div>
+      </div>`).join('');
+    div.style.display = '';
+  }, 300);
+}
+
+function seleccionarProspecto(id, nombre, tel) {
+  prospectoSelId = id;
+  document.getElementById('pSelNombre').textContent = nombre;
+  document.getElementById('pSelTel').textContent = tel;
+  document.getElementById('prospectoSeleccionado').style.display = '';
+  document.getElementById('resultadosBusqueda').style.display = 'none';
+  document.getElementById('buscarProspecto').value = nombre;
+}
+
+function iniciarTimer() {
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; document.getElementById('btnTimer').textContent = '▶ Iniciar timer'; return; }
+  timerSeg = 0;
+  timerInterval = setInterval(() => {
+    timerSeg++;
+    document.getElementById('timerSmall').textContent = fmtDuracion(timerSeg);
+  }, 1000);
+  document.getElementById('btnTimer').textContent = '⏸ Pausar';
+}
+
+async function guardarLlamada() {
+  if (!prospectoSelId) { toast('Selecciona un prospecto', 'error'); return; }
+  clearInterval(timerInterval); timerInterval = null;
+  const btn = document.getElementById('btnGuardarLlamada');
+  btn.disabled = true;
+  try {
+    await api('/api/llamadas', { method:'POST', body: JSON.stringify({
+      prospecto_id: prospectoSelId,
+      tipo: document.getElementById('rTipo').value,
+      resultado: document.getElementById('rResultado').value,
+      duracion_seg: timerSeg,
+      notas: document.getElementById('rNotas').value
+    })});
+    toast('Llamada registrada ✓', 'success');
+    cerrarModal('modalRegistrar');
+    cargarLlamadas();
+    cargarStatsHoy();
+  } catch(e) { toast(e.message, 'error'); }
+  btn.disabled = false;
+}
+
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if(e.target===el) el.classList.remove('open'); });
+});
+init();
+</script>
+</body>
+</html>

@@ -1,0 +1,577 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Prospectos — VTRADING CRM</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">📊</div>
+      <div><div class="logo-text">VTRADING</div><div class="logo-sub">CRM Call Center</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <span class="nav-section-label">Principal</span>
+      <a href="/dashboard" class="nav-item" id="nav-dashboard"><span class="icon">🏠</span> Dashboard</a>
+      <a href="/pages/prospectos.html" class="nav-item active" id="nav-prospectos"><span class="icon">👥</span> Prospectos</a>
+      <a href="/pages/llamadas.html" class="nav-item" id="nav-llamadas"><span class="icon">📞</span> Llamadas</a>
+      <a href="/pages/agenda.html" class="nav-item" id="nav-agenda"><span class="icon">📅</span> Agenda <span class="badge" id="badge-seguimientos" style="display:none">0</span></a>
+      <span class="nav-section-label">Análisis</span>
+      <a href="/pages/reportes.html" class="nav-item admin-only" id="nav-reportes"><span class="icon">📈</span> Reportes</a>
+      <span class="nav-section-label">Configuración</span>
+      <a href="/pages/configuracion.html" class="nav-item admin-only" id="nav-config"><span class="icon">⚙️</span> Configuración</a>
+      <a href="/pages/microsip.html" class="nav-item" id="nav-microsip"><span class="icon">🔗</span> Microsip</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-card" onclick="if(confirm('¿Cerrar sesión?'))logout()">
+        <div class="user-avatar" id="userAvatar">A</div>
+        <div class="user-info"><div class="user-name" id="userName">…</div><div class="user-role" id="userRole">…</div></div>
+      </div>
+    </div>
+  </aside>
+
+  <header class="topbar">
+    <div><div class="topbar-title">Prospectos</div><div class="topbar-subtitle">Gestión de base de clientes</div></div>
+    <div class="topbar-right">
+      <button class="btn btn-secondary btn-sm" onclick="abrirImportar()">📥 Importar Excel</button>
+      <button class="btn btn-primary btn-sm" onclick="abrirFormProspecto()">+ Nuevo Prospecto</button>
+      <button class="btn btn-secondary btn-sm" onclick="logout()">Salir</button>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- Tabs Vista -->
+    <div class="tabs" style="max-width:320px;margin-bottom:16px">
+      <button class="tab active" onclick="setVista('tabla')" id="tabTabla">📋 Lista</button>
+      <button class="tab" onclick="setVista('kanban')" id="tabKanban">🗂️ Kanban</button>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="inputBuscar" placeholder="Buscar nombre, teléfono, empresa..." oninput="debounceCargar()">
+      </div>
+      <select class="form-control" id="filtroEtapa" onchange="cargarProspectos()" style="width:140px">
+        <option value="">Todas las etapas</option>
+        <option value="nuevo">Nuevo</option>
+        <option value="contactado">Contactado</option>
+        <option value="interesado">Interesado</option>
+        <option value="propuesta">Propuesta</option>
+        <option value="cerrado">Cerrado</option>
+        <option value="perdido">Perdido</option>
+      </select>
+      <select class="form-control" id="filtroPrioridad" onchange="cargarProspectos()" style="width:130px">
+        <option value="">Toda prioridad</option>
+        <option value="alta">🔴 Alta</option>
+        <option value="media">🟡 Media</option>
+        <option value="baja">⚪ Baja</option>
+      </select>
+      <select class="form-control" id="filtroAgente" onchange="cargarProspectos()" style="width:160px;display:none" id="filtroAgenteWrap">
+        <option value="">Todos los agentes</option>
+      </select>
+      <span id="totalCount" style="margin-left:auto;font-size:12px;color:var(--text-muted)"></span>
+    </div>
+
+    <!-- Vista Tabla -->
+    <div id="vistaTabla">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th><th>Empresa</th><th>Teléfono</th>
+              <th>Etapa</th><th>Prioridad</th><th>Agente</th>
+              <th>Actualizado</th><th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tablaBody">
+            <tr><td colspan="8"><div class="loading-overlay"><div class="spinner"></div> Cargando...</div></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- Paginación -->
+      <div style="display:flex;align-items:center;gap:10px;margin-top:14px;justify-content:flex-end">
+        <button class="btn btn-secondary btn-sm" id="btnPrev" onclick="cambiarPagina(-1)">← Anterior</button>
+        <span id="pageInfo" style="font-size:12px;color:var(--text-muted)"></span>
+        <button class="btn btn-secondary btn-sm" id="btnNext" onclick="cambiarPagina(1)">Siguiente →</button>
+      </div>
+    </div>
+
+    <!-- Vista Kanban -->
+    <div id="vistaKanban" style="display:none">
+      <div class="kanban-board" id="kanbanBoard">
+        <div class="loading-overlay"><div class="spinner"></div> Cargando...</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal Prospecto -->
+<div class="modal-overlay" id="modalProspecto">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Nuevo Prospecto</div>
+      <button class="modal-close" onclick="cerrarModal('modalProspecto')">×</button>
+    </div>
+    <form id="formProspecto">
+      <div class="form-grid">
+        <div class="form-group"><label class="form-label">Nombre *</label><input class="form-control" id="fNombre" required></div>
+        <div class="form-group"><label class="form-label">Apellido</label><input class="form-control" id="fApellido"></div>
+        <div class="form-group"><label class="form-label">Empresa</label><input class="form-control" id="fEmpresa"></div>
+        <div class="form-group"><label class="form-label">RFC</label><input class="form-control" id="fRfc"></div>
+        <div class="form-group"><label class="form-label">Teléfono principal</label><input class="form-control" id="fTelefono"></div>
+        <div class="form-group"><label class="form-label">Teléfono alternativo</label><input class="form-control" id="fTelefono2"></div>
+        <div class="form-group form-full"><label class="form-label">Email</label><input class="form-control" id="fEmail" type="email"></div>
+        <div class="form-group"><label class="form-label">Ciudad</label><input class="form-control" id="fCiudad"></div>
+        <div class="form-group"><label class="form-label">Estado</label>
+          <select class="form-control" id="fEstado">
+            <option value="">— Seleccionar —</option>
+            <option>Aguascalientes</option><option>Baja California</option><option>Baja California Sur</option>
+            <option>Campeche</option><option>Chiapas</option><option>Chihuahua</option><option>Ciudad de México</option>
+            <option>Coahuila</option><option>Colima</option><option>Durango</option><option>Guanajuato</option>
+            <option>Guerrero</option><option>Hidalgo</option><option>Jalisco</option><option>México</option>
+            <option>Michoacán</option><option>Morelos</option><option>Nayarit</option><option>Nuevo León</option>
+            <option>Oaxaca</option><option>Puebla</option><option>Querétaro</option><option>Quintana Roo</option>
+            <option>San Luis Potosí</option><option>Sinaloa</option><option>Sonora</option><option>Tabasco</option>
+            <option>Tamaulipas</option><option>Tlaxcala</option><option>Veracruz</option><option>Yucatán</option><option>Zacatecas</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Etapa</label>
+          <select class="form-control" id="fEtapa">
+            <option value="nuevo">Nuevo</option><option value="contactado">Contactado</option>
+            <option value="interesado">Interesado</option><option value="propuesta">Propuesta</option>
+            <option value="cerrado">Cerrado</option><option value="perdido">Perdido</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Prioridad</label>
+          <select class="form-control" id="fPrioridad">
+            <option value="alta">🔴 Alta</option><option value="media" selected>🟡 Media</option><option value="baja">⚪ Baja</option>
+          </select>
+        </div>
+        <div class="form-group"><label class="form-label">Asignar a</label>
+          <select class="form-control" id="fAsignadoA"></select>
+        </div>
+        <div class="form-group form-full"><label class="form-label">Notas</label><textarea class="form-control" id="fNotas"></textarea></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="cerrarModal('modalProspecto')">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="btnGuardar">💾 Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal Detalle Prospecto -->
+<div class="modal-overlay" id="modalDetalle">
+  <div class="modal" style="max-width:800px">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title" id="detalleNombre">Detalle</div>
+        <div style="font-size:12px;color:var(--text-muted)" id="detalleEmpresa"></div>
+      </div>
+      <button class="modal-close" onclick="cerrarModal('modalDetalle')">×</button>
+    </div>
+    <div id="detalleContent"></div>
+  </div>
+</div>
+
+<!-- Modal Importar Excel -->
+<div class="modal-overlay" id="modalImportar">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <div class="modal-title">📥 Importar desde Excel</div>
+      <button class="modal-close" onclick="cerrarModal('modalImportar')">×</button>
+    </div>
+    <div id="importarContent">
+      <div style="margin-bottom:20px">
+        <p style="color:var(--text-secondary);font-size:13px;margin-bottom:16px">
+          Sube un archivo Excel (.xlsx o .xls). Luego podrás mapear las columnas con los campos del CRM.
+        </p>
+        <div style="border:2px dashed var(--border);border-radius:var(--radius-lg);padding:32px;text-align:center;cursor:pointer"
+             id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <div style="font-size:40px;margin-bottom:8px">📊</div>
+          <div style="font-weight:600;margin-bottom:4px">Arrastra tu Excel aquí</div>
+          <div style="font-size:12px;color:var(--text-muted)">o haz clic para seleccionar</div>
+          <input type="file" id="fileInput" accept=".xlsx,.xls" style="display:none" onchange="previewExcel(this)">
+        </div>
+      </div>
+      <div id="previewArea" style="display:none">
+        <div class="divider"></div>
+        <div style="font-weight:600;margin-bottom:12px">Mapeo de columnas</div>
+        <div id="mappingGrid"></div>
+        <div style="margin-top:16px;padding:12px;background:var(--bg-surface);border-radius:var(--radius);font-size:12px;color:var(--text-secondary)" id="previewInfo"></div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" onclick="resetImportar()">← Cambiar archivo</button>
+          <button class="btn btn-primary" onclick="ejecutarImportacion()" id="btnImportar">📥 Importar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="/js/utils.js"></script>
+<script>
+let paginaActual = 1;
+const POR_PAGINA = 50;
+let totalRegistros = 0;
+let vistaActual = 'tabla';
+let editandoId = null;
+let usuarioActual = null;
+let columnasExcel = [];
+let archivoExcel = null;
+
+const CAMPOS_CRM = [
+  {key:'nombre', label:'Nombre *'}, {key:'apellido', label:'Apellido'},
+  {key:'empresa', label:'Empresa'}, {key:'telefono', label:'Teléfono'},
+  {key:'telefono2', label:'Teléfono 2'}, {key:'email', label:'Email'},
+  {key:'ciudad', label:'Ciudad'}, {key:'estado', label:'Estado'},
+  {key:'cp', label:'CP'}, {key:'rfc', label:'RFC'}
+];
+
+async function init() {
+  usuarioActual = await loadSidebarUser();
+  if (!usuarioActual) { window.location.href = '/'; return; }
+  await cargarAgentes();
+  cargarProspectos();
+  // Auto-abrir nuevo si viene de dashboard
+  if (new URLSearchParams(location.search).get('nuevo')) abrirFormProspecto();
+}
+
+async function cargarAgentes() {
+  const agentes = await api('/api/usuarios');
+  const sel = document.getElementById('fAsignadoA');
+  const filtro = document.getElementById('filtroAgente');
+  sel.innerHTML = agentes.map(u => `<option value="${u.id}">${u.nombre}</option>`).join('');
+  filtro.innerHTML = '<option value="">Todos los agentes</option>' +
+    agentes.map(u => `<option value="${u.id}">${u.nombre}</option>`).join('');
+  if (usuarioActual.rol !== 'agente') {
+    filtro.style.display = '';
+    // default asignar a sí mismo
+    sel.value = usuarioActual.id;
+  } else {
+    sel.value = usuarioActual.id;
+    sel.disabled = true;
+  }
+}
+
+async function cargarProspectos() {
+  const buscar = document.getElementById('inputBuscar').value;
+  const etapa = document.getElementById('filtroEtapa').value;
+  const prioridad = document.getElementById('filtroPrioridad').value;
+  const agente = document.getElementById('filtroAgente').value;
+  const params = new URLSearchParams({ page: paginaActual, limit: POR_PAGINA });
+  if (buscar) params.set('buscar', buscar);
+  if (etapa) params.set('etapa', etapa);
+  if (prioridad) params.set('prioridad', prioridad);
+  if (agente) params.set('asignado_a', agente);
+
+  const data = await api(`/api/prospectos?${params}`);
+  if (!data) return;
+  totalRegistros = data.total;
+  document.getElementById('totalCount').textContent = `${data.total} prospectos`;
+
+  const tbody = document.getElementById('tablaBody');
+  if (data.data.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">👥</div><div class="empty-title">Sin prospectos</div><div class="empty-sub">Importa una base de Excel o agrega manualmente</div></div></td></tr>`;
+  } else {
+    tbody.innerHTML = data.data.map(p => `
+      <tr onclick="verDetalle(${p.id})">
+        <td><div style="font-weight:600">${p.nombre} ${p.apellido||''}</div></td>
+        <td><span style="color:var(--text-secondary)">${p.empresa||'—'}</span></td>
+        <td><a href="tel:${p.telefono}" onclick="e=>e.stopPropagation()" style="color:var(--accent-light)">${p.telefono||'—'}</a></td>
+        <td>${etapaBadge(p.etapa)}</td>
+        <td><span class="priority-dot ${p.prioridad}"></span> ${p.prioridad}</td>
+        <td>${p.agente_nombre||'—'}</td>
+        <td style="color:var(--text-muted)">${fmtFecha(p.updated_at)}</td>
+        <td onclick="event.stopPropagation()">
+          <button class="btn btn-secondary btn-sm" onclick="editarProspecto(${p.id})">✏️</button>
+          <button class="btn btn-primary btn-sm" onclick="registrarLlamadaRapida(${p.id},'${p.nombre}')">📞</button>
+        </td>
+      </tr>`).join('');
+  }
+  // Paginación
+  const totalPags = Math.ceil(totalRegistros / POR_PAGINA);
+  document.getElementById('pageInfo').textContent = `Pág. ${paginaActual} de ${totalPags||1}`;
+  document.getElementById('btnPrev').disabled = paginaActual <= 1;
+  document.getElementById('btnNext').disabled = paginaActual >= totalPags;
+}
+
+async function cargarKanban() {
+  const data = await api('/api/prospectos/kanban');
+  if (!data) return;
+  const etapas = ['nuevo','contactado','interesado','propuesta','cerrado','perdido'];
+  const colores = { nuevo:'#94a3b8', contactado:'#3b82f6', interesado:'#f59e0b',
+                    propuesta:'#8b5cf6', cerrado:'#10b981', perdido:'#ef4444' };
+  document.getElementById('kanbanBoard').innerHTML = etapas.map(etapa => `
+    <div class="kanban-col">
+      <div class="kanban-col-header" style="border-top:3px solid ${colores[etapa]}">
+        <span>${ETAPA_LABEL[etapa]}</span>
+        <span class="kanban-col-count">${(data[etapa]||[]).length}</span>
+      </div>
+      <div class="kanban-cards">
+        ${(data[etapa]||[]).length === 0
+          ? `<div style="text-align:center;color:var(--text-muted);font-size:12px;padding:20px">Sin registros</div>`
+          : (data[etapa]||[]).map(p => `
+            <div class="kanban-card" onclick="verDetalle(${p.id})">
+              <div class="kanban-card-name">${p.nombre} ${p.apellido||''}</div>
+              <div class="kanban-card-phone">${p.telefono||'Sin teléfono'}</div>
+              ${p.empresa ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px">🏢 ${p.empresa}</div>` : ''}
+              <div class="kanban-card-meta">
+                <span class="badge badge-sm ${p.prioridad==='alta'?'badge-red':p.prioridad==='media'?'badge-yellow':'badge-gray'}" style="font-size:10px">${p.prioridad}</span>
+                ${p.agente_nombre ? `<span style="font-size:10px;color:var(--text-muted)">${p.agente_nombre}</span>` : ''}
+              </div>
+            </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function setVista(v) {
+  vistaActual = v;
+  document.getElementById('vistaTabla').style.display = v === 'tabla' ? '' : 'none';
+  document.getElementById('vistaKanban').style.display = v === 'kanban' ? '' : 'none';
+  document.getElementById('tabTabla').classList.toggle('active', v === 'tabla');
+  document.getElementById('tabKanban').classList.toggle('active', v === 'kanban');
+  if (v === 'kanban') cargarKanban();
+}
+
+function cambiarPagina(dir) {
+  paginaActual = Math.max(1, paginaActual + dir);
+  cargarProspectos();
+}
+
+let debounceTimer;
+function debounceCargar() {
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(() => { paginaActual = 1; cargarProspectos(); }, 400);
+}
+
+function abrirFormProspecto() {
+  editandoId = null;
+  document.getElementById('modalTitle').textContent = '+ Nuevo Prospecto';
+  document.getElementById('formProspecto').reset();
+  document.getElementById('fAsignadoA').value = usuarioActual.id;
+  document.getElementById('modalProspecto').classList.add('open');
+}
+
+async function editarProspecto(id) {
+  const p = await api(`/api/prospectos/${id}`);
+  editandoId = id;
+  document.getElementById('modalTitle').textContent = '✏️ Editar Prospecto';
+  document.getElementById('fNombre').value = p.nombre||'';
+  document.getElementById('fApellido').value = p.apellido||'';
+  document.getElementById('fEmpresa').value = p.empresa||'';
+  document.getElementById('fRfc').value = p.rfc||'';
+  document.getElementById('fTelefono').value = p.telefono||'';
+  document.getElementById('fTelefono2').value = p.telefono2||'';
+  document.getElementById('fEmail').value = p.email||'';
+  document.getElementById('fCiudad').value = p.ciudad||'';
+  document.getElementById('fEstado').value = p.estado||'';
+  document.getElementById('fEtapa').value = p.etapa||'nuevo';
+  document.getElementById('fPrioridad').value = p.prioridad||'media';
+  document.getElementById('fAsignadoA').value = p.asignado_a||'';
+  document.getElementById('fNotas').value = p.notas||'';
+  document.getElementById('modalProspecto').classList.add('open');
+}
+
+document.getElementById('formProspecto').onsubmit = async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('btnGuardar');
+  btn.disabled = true;
+  const body = {
+    nombre: document.getElementById('fNombre').value,
+    apellido: document.getElementById('fApellido').value,
+    empresa: document.getElementById('fEmpresa').value,
+    rfc: document.getElementById('fRfc').value,
+    telefono: document.getElementById('fTelefono').value,
+    telefono2: document.getElementById('fTelefono2').value,
+    email: document.getElementById('fEmail').value,
+    ciudad: document.getElementById('fCiudad').value,
+    estado: document.getElementById('fEstado').value,
+    etapa: document.getElementById('fEtapa').value,
+    prioridad: document.getElementById('fPrioridad').value,
+    asignado_a: document.getElementById('fAsignadoA').value,
+    notas: document.getElementById('fNotas').value,
+  };
+  try {
+    if (editandoId) {
+      await api(`/api/prospectos/${editandoId}`, { method:'PUT', body: JSON.stringify(body) });
+      toast('Prospecto actualizado', 'success');
+    } else {
+      await api('/api/prospectos', { method:'POST', body: JSON.stringify(body) });
+      toast('Prospecto creado', 'success');
+    }
+    cerrarModal('modalProspecto');
+    cargarProspectos();
+  } catch(e) { toast(e.message, 'error'); }
+  btn.disabled = false;
+};
+
+async function verDetalle(id) {
+  const p = await api(`/api/prospectos/${id}`);
+  document.getElementById('detalleNombre').textContent = `${p.nombre} ${p.apellido||''}`;
+  document.getElementById('detalleEmpresa').textContent = p.empresa||'';
+  document.getElementById('detalleContent').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px">
+      <div class="card" style="padding:16px">
+        <div class="card-title">Información</div>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+          ${p.telefono?`<div>📞 <a href="tel:${p.telefono}" style="color:var(--accent-light)">${p.telefono}</a></div>`:''}
+          ${p.telefono2?`<div>📞 <a href="tel:${p.telefono2}" style="color:var(--accent-light)">${p.telefono2}</a></div>`:''}
+          ${p.email?`<div>📧 ${p.email}</div>`:''}
+          ${p.ciudad?`<div>📍 ${p.ciudad}, ${p.estado||''}</div>`:''}
+          ${p.rfc?`<div>🏢 RFC: ${p.rfc}</div>`:''}
+          <div style="margin-top:4px">${etapaBadge(p.etapa)} &nbsp; ${PRIORIDAD_LABEL[p.prioridad]}</div>
+          <div style="color:var(--text-muted)">Agente: ${p.agente_nombre||'—'}</div>
+          ${p.notas?`<div style="margin-top:8px;padding:10px;background:var(--bg-surface);border-radius:var(--radius);color:var(--text-secondary)">${p.notas}</div>`:''}
+        </div>
+      </div>
+      <div class="card" style="padding:16px">
+        <div class="card-title">Acciones rápidas</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button class="btn btn-primary" onclick="registrarLlamadaRapida(${p.id},'${p.nombre}')">📞 Registrar llamada</button>
+          <button class="btn btn-secondary" onclick="agendarSeguimiento(${p.id},'${p.nombre}')">📅 Agendar seguimiento</button>
+          <button class="btn btn-secondary" onclick="cerrarModal('modalDetalle');editarProspecto(${p.id})">✏️ Editar datos</button>
+          <select class="form-control" onchange="cambiarEtapa(${p.id},this.value)" style="margin-top:4px">
+            ${['nuevo','contactado','interesado','propuesta','cerrado','perdido'].map(e=>`<option value="${e}" ${e===p.etapa?'selected':''}>${ETAPA_LABEL[e]}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="padding:16px;margin-bottom:12px">
+      <div class="card-title">Historial de llamadas (${(p.llamadas||[]).length})</div>
+      ${(p.llamadas||[]).length===0?'<div style="color:var(--text-muted);font-size:13px">Sin llamadas registradas</div>':
+        (p.llamadas||[]).map(l=>`
+          <div style="display:flex;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
+            <div>${TIPO_LLAMADA_LABEL[l.tipo]||l.tipo}</div>
+            <div>${resultadoBadge(l.resultado)}</div>
+            <div style="color:var(--text-muted)">${fmtFechaHora(l.created_at)}</div>
+            <div style="margin-left:auto;color:var(--text-muted)">${fmtDuracion(l.duracion_seg)}</div>
+            ${l.notas?`<div style="color:var(--text-secondary)">${l.notas}</div>`:''}
+          </div>`).join('')}
+    </div>
+    <div class="card" style="padding:16px">
+      <div class="card-title">Seguimientos (${(p.seguimientos||[]).length})</div>
+      ${(p.seguimientos||[]).length===0?'<div style="color:var(--text-muted);font-size:13px">Sin seguimientos</div>':
+        (p.seguimientos||[]).map(s=>`
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
+            <span>${{llamada:'📞',email:'📧',visita:'🚗',whatsapp:'💬'}[s.tipo]||'📅'}</span>
+            <span>${fmtFechaHora(s.fecha_hora)}</span>
+            <span style="color:var(--text-secondary);flex:1">${s.descripcion||''}</span>
+            ${s.completado?'<span class="badge badge-green">✓ Hecho</span>':
+              `<button class="btn btn-success btn-sm" onclick="completarSeg(${s.id})">✓</button>`}
+          </div>`).join('')}
+    </div>
+  `;
+  document.getElementById('modalDetalle').classList.add('open');
+}
+
+async function cambiarEtapa(id, etapa) {
+  await api(`/api/prospectos/${id}/etapa`, { method:'PATCH', body: JSON.stringify({ etapa }) });
+  toast(`Etapa → ${ETAPA_LABEL[etapa]}`, 'success');
+  cargarProspectos();
+}
+
+async function completarSeg(id) {
+  await api(`/api/seguimientos/${id}/completar`, { method:'PATCH' });
+  toast('Seguimiento completado', 'success');
+}
+
+// ─── Modal llamada rápida ──────────────────────────────────────────────────────
+let llamadaProspectoId = null;
+function registrarLlamadaRapida(id, nombre) {
+  llamadaProspectoId = id;
+  const res = prompt(`Registrar llamada con ${nombre}\n\nResultado:\n1=Venta  2=Interesado  3=Sin respuesta\n4=No interesado  5=Promesa pago  6=Cita  7=Buzón\n\nEscribe el número:`);
+  const mapa = {1:'venta',2:'interesado',3:'sin_respuesta',4:'no_interesado',5:'promesa_pago',6:'cita',7:'buzon'};
+  if (!res || !mapa[res]) return;
+  const notas = prompt('Notas (opcional):') || '';
+  api('/api/llamadas', { method:'POST', body: JSON.stringify({ prospecto_id: id, resultado: mapa[res], notas }) })
+    .then(() => { toast(`Llamada registrada: ${RESULTADO_LABEL[mapa[res]]}`, 'success'); cargarProspectos(); });
+}
+
+function agendarSeguimiento(id, nombre) {
+  const fecha = prompt(`Agendar seguimiento para ${nombre}\nFecha y hora (YYYY-MM-DD HH:MM):`);
+  if (!fecha) return;
+  const tipo = prompt('Tipo: llamada / email / visita / whatsapp') || 'llamada';
+  const desc = prompt('Descripción (opcional):') || '';
+  api('/api/seguimientos', { method:'POST', body: JSON.stringify({ prospecto_id: id, fecha_hora: fecha, tipo, descripcion: desc }) })
+    .then(() => toast('Seguimiento agendado ✓', 'success'));
+}
+
+// ─── Importar Excel ─────────────────────────────────────────────────────────────
+function abrirImportar() { document.getElementById('modalImportar').classList.add('open'); }
+function resetImportar() {
+  document.getElementById('fileInput').value = '';
+  document.getElementById('previewArea').style.display = 'none';
+  document.getElementById('dropZone').style.display = '';
+  archivoExcel = null; columnasExcel = [];
+}
+
+async function previewExcel(input) {
+  const file = input.files[0];
+  if (!file) return;
+  archivoExcel = file;
+  const formData = new FormData();
+  formData.append('archivo', file);
+  const res = await fetch('/api/importar/preview', { method:'POST', body: formData });
+  const data = await res.json();
+  columnasExcel = data.columnas || [];
+  document.getElementById('dropZone').style.display = 'none';
+  document.getElementById('previewInfo').textContent = `📊 ${data.total} filas detectadas · ${columnasExcel.length} columnas`;
+  document.getElementById('mappingGrid').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      ${CAMPOS_CRM.map(c => `
+        <div class="form-group">
+          <label class="form-label">${c.label}</label>
+          <select class="form-control" id="map_${c.key}">
+            <option value="">— No mapear —</option>
+            ${columnasExcel.map(col => `<option value="${col}" ${col.toLowerCase().includes(c.key)?'selected':''}>${col}</option>`).join('')}
+          </select>
+        </div>`).join('')}
+    </div>`;
+  document.getElementById('previewArea').style.display = '';
+}
+
+async function ejecutarImportacion() {
+  const btn = document.getElementById('btnImportar');
+  btn.disabled = true; btn.textContent = 'Importando...';
+  const mapeo = {};
+  CAMPOS_CRM.forEach(c => {
+    const v = document.getElementById(`map_${c.key}`)?.value;
+    if (v) mapeo[c.key] = v;
+  });
+  const formData = new FormData();
+  formData.append('archivo', archivoExcel);
+  formData.append('mapeo', JSON.stringify(mapeo));
+  const res = await fetch('/api/importar/ejecutar', { method:'POST', body: formData });
+  const data = await res.json();
+  if (res.ok) {
+    toast(`✅ Importados: ${data.ok} | Errores: ${data.errores}`, 'success', 5000);
+    cerrarModal('modalImportar');
+    resetImportar();
+    cargarProspectos();
+  } else {
+    toast(data.error, 'error');
+  }
+  btn.disabled = false; btn.textContent = '📥 Importar';
+}
+
+function cerrarModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Drag & drop
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.borderColor='var(--accent)'; });
+dz.addEventListener('dragleave', () => { dz.style.borderColor=''; });
+dz.addEventListener('drop', e => { e.preventDefault(); dz.style.borderColor=''; const fi=document.getElementById('fileInput'); const dt=new DataTransfer(); dt.items.add(e.dataTransfer.files[0]); fi.files=dt.files; previewExcel(fi); });
+
+// Close modal on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if(e.target===el) el.classList.remove('open'); });
+});
+
+init();
+</script>
+</body>
+</html>

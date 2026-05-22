@@ -1,0 +1,163 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reportes — VTRADING CRM</title>
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="/js/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">📊</div><div><div class="logo-text">VTRADING</div><div class="logo-sub">CRM Call Center</div></div></div>
+    <nav class="sidebar-nav">
+      <span class="nav-section-label">Principal</span>
+      <a href="/dashboard" class="nav-item"><span class="icon">🏠</span> Dashboard</a>
+      <a href="/pages/prospectos.html" class="nav-item"><span class="icon">👥</span> Prospectos</a>
+      <a href="/pages/llamadas.html" class="nav-item"><span class="icon">📞</span> Llamadas</a>
+      <a href="/pages/agenda.html" class="nav-item"><span class="icon">📅</span> Agenda <span class="badge" id="badge-seguimientos" style="display:none">0</span></a>
+      <span class="nav-section-label">Análisis</span>
+      <a href="/pages/reportes.html" class="nav-item active"><span class="icon">📈</span> Reportes</a>
+      <span class="nav-section-label">Configuración</span>
+      <a href="/pages/configuracion.html" class="nav-item"><span class="icon">⚙️</span> Configuración</a>
+      <a href="/pages/microsip.html" class="nav-item"><span class="icon">🔗</span> Microsip</a>
+    </nav>
+    <div class="sidebar-footer"><div class="user-card" onclick="if(confirm('¿Cerrar sesión?'))logout()"><div class="user-avatar" id="userAvatar">A</div><div class="user-info"><div class="user-name" id="userName">…</div><div class="user-role" id="userRole">…</div></div></div></div>
+  </aside>
+
+  <header class="topbar">
+    <div><div class="topbar-title">Reportes</div><div class="topbar-subtitle">Análisis y estadísticas del equipo</div></div>
+    <div class="topbar-right">
+      <input type="date" class="form-control" id="filtroDesde" style="width:140px" onchange="cargar()">
+      <span style="color:var(--text-muted)">al</span>
+      <input type="date" class="form-control" id="filtroHasta" style="width:140px" onchange="cargar()">
+      <button class="btn btn-secondary btn-sm" onclick="logout()">Salir</button>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <!-- Tabla rendimiento por agente -->
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title">🏆 Rendimiento por Agente</div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>Agente</th><th>Llamadas</th><th>Ventas</th>
+              <th>Interesados</th><th>Sin respuesta</th><th>Conversión</th><th>Duración prom.</th>
+            </tr>
+          </thead>
+          <tbody id="tablaAgentes">
+            <tr><td colspan="8"><div class="loading-overlay"><div class="spinner"></div></div></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="card">
+        <div class="card-title">📈 Llamadas por día</div>
+        <div class="chart-container" style="height:240px"><canvas id="chartDia"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🎯 Distribución de resultados</div>
+        <div class="chart-container" style="height:240px"><canvas id="chartResultados"></canvas></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="/js/utils.js"></script>
+<script>
+let chartDia, chartRes;
+
+async function init() {
+  const u = await loadSidebarUser();
+  if (!u) { window.location.href='/'; return; }
+  if (u.rol === 'agente') { window.location.href='/dashboard'; return; }
+  const hoy = new Date().toISOString().slice(0,10);
+  const hace30 = new Date(Date.now()-30*86400000).toISOString().slice(0,10);
+  document.getElementById('filtroDesde').value = hace30;
+  document.getElementById('filtroHasta').value = hoy;
+  cargar();
+}
+
+async function cargar() {
+  const desde = document.getElementById('filtroDesde').value;
+  const hasta = document.getElementById('filtroHasta').value;
+  const [agentes, porDia, llamadas] = await Promise.all([
+    api(`/api/reportes/agentes?fecha_desde=${desde}&fecha_hasta=${hasta}`),
+    api(`/api/reportes/llamadas-por-dia?dias=30`),
+    api(`/api/llamadas?fecha_desde=${desde}&fecha_hasta=${hasta}&limit=5000`)
+  ]);
+
+  // Tabla agentes
+  const data = agentes?.data || [];
+  const tbody = document.getElementById('tablaAgentes');
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">📊</div><div class="empty-title">Sin datos en este período</div></div></td></tr>';
+  } else {
+    tbody.innerHTML = data.map((a, i) => {
+      const conv = a.total_llamadas > 0 ? ((a.ventas/a.total_llamadas)*100).toFixed(1) : '0.0';
+      const convColor = parseFloat(conv) >= 10 ? 'var(--green)' : parseFloat(conv) >= 5 ? 'var(--yellow)' : 'var(--red)';
+      return `<tr>
+        <td><strong style="color:var(--text-muted)">${i+1}</strong></td>
+        <td><div style="font-weight:700">${a.nombre}</div></td>
+        <td><strong>${a.total_llamadas}</strong></td>
+        <td><span class="badge badge-green">${a.ventas}</span></td>
+        <td><span class="badge badge-yellow">${a.interesados}</span></td>
+        <td><span class="badge badge-gray">${a.sin_respuesta}</span></td>
+        <td><strong style="color:${convColor}">${conv}%</strong>
+          <div class="progress-bar" style="margin-top:4px;width:80px">
+            <div class="progress-fill" style="width:${Math.min(parseFloat(conv)*3,100)}%;background:${convColor}"></div>
+          </div>
+        </td>
+        <td>${fmtDuracion(Math.round(a.duracion_promedio)||0)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // Chart por día
+  const diasData = porDia || [];
+  if (chartDia) chartDia.destroy();
+  chartDia = new Chart(document.getElementById('chartDia'), {
+    type: 'bar',
+    data: {
+      labels: diasData.map(d => { const f=new Date(d.fecha+'T12:00'); return f.toLocaleDateString('es-MX',{month:'short',day:'numeric'}); }),
+      datasets: [
+        { label:'Llamadas', data: diasData.map(d=>d.total), backgroundColor:'rgba(59,130,246,0.7)', borderRadius:4 },
+        { label:'Ventas', data: diasData.map(d=>d.ventas), backgroundColor:'rgba(16,185,129,0.7)', borderRadius:4 }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#94a3b8',font:{size:11}}}},
+      scales:{
+        x:{ticks:{color:'#475569',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},
+        y:{ticks:{color:'#475569',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'},beginAtZero:true}
+      }
+    }
+  });
+
+  // Chart distribución
+  const calls = llamadas?.data || [];
+  const conteo = {};
+  calls.forEach(c => { conteo[c.resultado] = (conteo[c.resultado]||0)+1; });
+  if (chartRes) chartRes.destroy();
+  chartRes = new Chart(document.getElementById('chartResultados'), {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(conteo).map(k=>RESULTADO_LABEL[k]||k),
+      datasets:[{ data:Object.values(conteo), borderWidth:0, hoverOffset:4,
+        backgroundColor:['#10b981','#f59e0b','#94a3b8','#ef4444','#06b6d4','#8b5cf6','#64748b'] }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,cutout:'60%',
+      plugins:{legend:{position:'right',labels:{color:'#94a3b8',font:{size:11},padding:8}}}}
+  });
+}
+init();
+</script>
+</body>
+</html>

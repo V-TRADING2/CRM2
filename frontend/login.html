@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VTRADING CRM — Iniciar Sesión</title>
+  <meta name="description" content="CRM confidencial para call center de ventas VTRADING">
+  <style>
+    :root {
+      --bg-base: #0a0e1a; --bg-surface: #111827; --bg-card: #1a2235;
+      --accent: #3b82f6; --accent-dark: #2563eb; --cyan: #06b6d4;
+      --text-primary: #f1f5f9; --text-secondary: #94a3b8; --text-muted: #475569;
+      --border: rgba(255,255,255,0.07); --red: #ef4444;
+      --radius: 10px; --radius-xl: 24px;
+      --shadow-accent: 0 0 40px rgba(59,130,246,0.2);
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg-base);
+      color: var(--text-primary); min-height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 20% 20%, rgba(59,130,246,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 80% 80%, rgba(6,182,212,0.08) 0%, transparent 60%);
+    }
+    .login-container {
+      position: relative; z-index: 1;
+      width: 100%; max-width: 420px; padding: 24px;
+    }
+    .login-logo {
+      text-align: center; margin-bottom: 32px;
+    }
+    .logo-badge {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 12px 20px;
+      box-shadow: var(--shadow-accent);
+    }
+    .logo-icon {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, var(--accent), var(--cyan));
+      border-radius: 10px; display: flex; align-items: center;
+      justify-content: center; font-size: 22px;
+    }
+    .logo-texts .logo-name { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+    .logo-texts .logo-sub { font-size: 12px; color: var(--text-muted); }
+
+    .login-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-xl); padding: 32px;
+      box-shadow: 0 8px 48px rgba(0,0,0,0.5);
+    }
+    .login-title { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+    .login-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 28px; }
+
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .form-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+    .form-control {
+      background: #0d1525; border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 11px 14px;
+      color: var(--text-primary); font-size: 14px; font-family: inherit;
+      outline: none; transition: all 0.2s; width: 100%;
+    }
+    .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.2); }
+    .form-control::placeholder { color: var(--text-muted); }
+
+    .btn-login {
+      width: 100%; padding: 12px; border: none; border-radius: var(--radius);
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: white; font-size: 15px; font-weight: 700; font-family: inherit;
+      cursor: pointer; transition: all 0.2s; margin-top: 8px;
+      box-shadow: 0 4px 16px rgba(59,130,246,0.4);
+    }
+    .btn-login:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(59,130,246,0.5); }
+    .btn-login:active { transform: translateY(0); }
+    .btn-login:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    .error-msg {
+      background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3);
+      border-radius: var(--radius); padding: 10px 14px;
+      color: #f87171; font-size: 13px; margin-top: 12px;
+      display: none;
+    }
+    .error-msg.show { display: block; }
+
+    .login-footer {
+      text-align: center; margin-top: 24px;
+      font-size: 12px; color: var(--text-muted);
+    }
+    .confidential-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.2);
+      color: #fbbf24; border-radius: 100px; padding: 3px 10px;
+      font-size: 11px; font-weight: 600; margin-bottom: 16px;
+    }
+    .spinner-inline {
+      width: 18px; height: 18px; border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white; border-radius: 50%;
+      animation: spin 0.6s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <div class="login-logo">
+      <div class="logo-badge">
+        <div class="logo-icon">📊</div>
+        <div class="logo-texts">
+          <div class="logo-name">VTRADING</div>
+          <div class="logo-sub">CRM Call Center</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="login-card">
+      <div class="confidential-badge">🔒 Sistema Confidencial</div>
+      <div class="login-title">Bienvenido de nuevo</div>
+      <div class="login-sub">Ingresa tus credenciales para acceder al CRM</div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label class="form-label" for="email">Correo electrónico</label>
+          <input class="form-control" type="email" id="email" name="email"
+                 placeholder="tu@email.com" required autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="password">Contraseña</label>
+          <input class="form-control" type="password" id="password" name="password"
+                 placeholder="••••••••" required autocomplete="current-password">
+        </div>
+        <button class="btn-login" type="submit" id="btnLogin">
+          Iniciar Sesión
+        </button>
+        <div class="error-msg" id="errorMsg"></div>
+      </form>
+    </div>
+
+    <div class="login-footer">
+      © 2024 VTRADING · Todos los derechos reservados<br>
+      <span style="color:#334155">Acceso restringido solo a personal autorizado</span>
+    </div>
+  </div>
+
+  <script>
+    // Redirigir si ya hay sesion valida
+    try {
+      const activeUser = localStorage.getItem('usuario');
+      if (activeUser) {
+        const u = JSON.parse(activeUser);
+        if (u && u.id && u.nombre) {
+          window.location.href = '/dashboard';
+        } else {
+          // Datos corruptos — limpiar
+          localStorage.removeItem('usuario');
+        }
+      }
+    } catch(e) {
+      localStorage.removeItem('usuario');
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnLogin');
+      const err = document.getElementById('errorMsg');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner-inline"></span> Ingresando...';
+      err.classList.remove('show');
+
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value
+          })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          localStorage.setItem('usuario', JSON.stringify(data.usuario));
+          window.location.href = '/dashboard';
+        } else {
+          err.textContent = data.error || 'Error al iniciar sesión';
+          err.classList.add('show');
+          btn.disabled = false;
+          btn.textContent = 'Iniciar Sesión';
+        }
+      } catch {
+        err.textContent = 'Error de conexión con el servidor';
+        err.classList.add('show');
+        btn.disabled = false;
+        btn.textContent = 'Iniciar Sesión';
+      }
+    });
+  </script>
+</body>
+</html>

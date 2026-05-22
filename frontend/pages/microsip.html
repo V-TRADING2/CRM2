@@ -1,0 +1,134 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Microsip — VTRADING CRM</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">📊</div><div><div class="logo-text">VTRADING</div><div class="logo-sub">CRM Call Center</div></div></div>
+    <nav class="sidebar-nav">
+      <span class="nav-section-label">Principal</span>
+      <a href="/dashboard" class="nav-item"><span class="icon">🏠</span> Dashboard</a>
+      <a href="/pages/prospectos.html" class="nav-item"><span class="icon">👥</span> Prospectos</a>
+      <a href="/pages/llamadas.html" class="nav-item"><span class="icon">📞</span> Llamadas</a>
+      <a href="/pages/agenda.html" class="nav-item"><span class="icon">📅</span> Agenda <span class="badge" id="badge-seguimientos" style="display:none">0</span></a>
+      <span class="nav-section-label">Análisis</span>
+      <a href="/pages/reportes.html" class="nav-item admin-only"><span class="icon">📈</span> Reportes</a>
+      <span class="nav-section-label">Configuración</span>
+      <a href="/pages/configuracion.html" class="nav-item admin-only"><span class="icon">⚙️</span> Configuración</a>
+      <a href="/pages/microsip.html" class="nav-item active"><span class="icon">🔗</span> Microsip</a>
+    </nav>
+    <div class="sidebar-footer"><div class="user-card" onclick="if(confirm('¿Cerrar sesión?'))logout()"><div class="user-avatar" id="userAvatar">A</div><div class="user-info"><div class="user-name" id="userName">…</div><div class="user-role" id="userRole">…</div></div></div></div>
+  </aside>
+
+  <header class="topbar">
+    <div><div class="topbar-title">Integración Microsip</div><div class="topbar-subtitle">Consulta datos del ERP Microsip</div></div>
+    <div class="topbar-right"><button class="btn btn-secondary btn-sm" onclick="logout()">Salir</button></div>
+  </header>
+
+  <main class="main-content">
+    <!-- Estado de conexión -->
+    <div id="estadoCard" class="glass-card" style="padding:20px;margin-bottom:24px;display:flex;align-items:center;gap:16px">
+      <div style="font-size:36px" id="estadoIcon">⏳</div>
+      <div>
+        <div style="font-weight:700;font-size:16px" id="estadoTitle">Verificando conexión...</div>
+        <div style="font-size:13px;color:var(--text-secondary)" id="estadoMsg"></div>
+      </div>
+      <div style="margin-left:auto">
+        <a href="/pages/configuracion.html" class="btn btn-secondary btn-sm">⚙️ Configurar</a>
+      </div>
+    </div>
+
+    <!-- Contenido cuando está deshabilitado -->
+    <div id="deshabilitadoCard" style="display:none">
+      <div class="card" style="padding:40px;text-align:center">
+        <div style="font-size:64px;margin-bottom:16px">🔗</div>
+        <div style="font-size:20px;font-weight:700;margin-bottom:8px">Microsip no está configurado</div>
+        <div style="color:var(--text-secondary);margin-bottom:24px;max-width:400px;margin-left:auto;margin-right:auto">
+          Para conectar el CRM con Microsip, configura la ruta de tu base de datos Firebird (.fdb) en la sección de Configuración.
+        </div>
+        <div style="background:var(--bg-surface);border-radius:var(--radius-lg);padding:20px;max-width:500px;margin:0 auto;text-align:left">
+          <div style="font-weight:700;margin-bottom:12px">Cómo configurarlo:</div>
+          <ol style="color:var(--text-secondary);font-size:13px;padding-left:20px;display:flex;flex-direction:column;gap:8px">
+            <li>Ve a <strong>Configuración → Integración Microsip</strong></li>
+            <li>Activa la integración</li>
+            <li>Ingresa la ruta del archivo <code style="background:var(--bg-card);padding:2px 6px;border-radius:4px">.fdb</code> de tu empresa en Microsip</li>
+            <li>Ingresa las credenciales de Firebird (por defecto: SYSDBA / masterkey)</li>
+            <li>Guarda y regresa aquí para consultar clientes, saldos y existencias</li>
+          </ol>
+        </div>
+        <a href="/pages/configuracion.html" class="btn btn-primary" style="margin-top:24px;display:inline-flex">⚙️ Ir a Configuración</a>
+      </div>
+    </div>
+
+    <!-- Contenido cuando está habilitado -->
+    <div id="habilitadoCard" style="display:none">
+      <div class="filter-bar" style="margin-bottom:16px">
+        <div class="search-bar">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="buscarCliente" placeholder="Buscar cliente en Microsip..." oninput="buscarClientes()">
+        </div>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead><tr><th>Código</th><th>Nombre</th><th>RFC</th><th>Teléfono</th><th>Saldo</th><th>Límite crédito</th><th>Acciones</th></tr></thead>
+          <tbody id="tablaClientes"><tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">Busca un cliente de Microsip</div></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="/js/utils.js"></script>
+<script>
+async function init() {
+  const u = await loadSidebarUser();
+  if (!u) { window.location.href='/'; return; }
+  const estado = await api('/api/microsip/estado');
+  if (estado.habilitado) {
+    document.getElementById('estadoIcon').textContent = '✅';
+    document.getElementById('estadoTitle').textContent = 'Microsip conectado';
+    document.getElementById('estadoMsg').textContent = estado.mensaje;
+    document.getElementById('estadoCard').style.borderColor = 'rgba(16,185,129,0.3)';
+    document.getElementById('habilitadoCard').style.display = '';
+  } else {
+    document.getElementById('estadoIcon').textContent = '⚠️';
+    document.getElementById('estadoTitle').textContent = 'Microsip no configurado';
+    document.getElementById('estadoMsg').textContent = estado.mensaje;
+    document.getElementById('deshabilitadoCard').style.display = '';
+  }
+}
+
+async function buscarClientes() {
+  const q = document.getElementById('buscarCliente').value;
+  if (q.length < 2) return;
+  const data = await api(`/api/microsip/clientes?buscar=${encodeURIComponent(q)}`);
+  const tbody = document.getElementById('tablaClientes');
+  if (!data?.data?.length) {
+    tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">Sin resultados en Microsip</div></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.data.map(c=>`
+    <tr>
+      <td><code>${c.codigo}</code></td>
+      <td><strong>${c.nombre}</strong></td>
+      <td>${c.rfc||'—'}</td>
+      <td>${c.telefono||'—'}</td>
+      <td style="color:${c.saldo>0?'var(--red)':'var(--green)'}"><strong>$${(c.saldo||0).toLocaleString('es-MX',{minimumFractionDigits:2})}</strong></td>
+      <td>$${(c.limite_credito||0).toLocaleString('es-MX',{minimumFractionDigits:2})}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="importarCliente('${c.codigo}')">⬇ Importar al CRM</button></td>
+    </tr>`).join('');
+}
+
+async function importarCliente(codigo) {
+  toast('Función disponible cuando Microsip esté configurado', 'info');
+}
+
+init();
+</script>
+</body>
+</html>

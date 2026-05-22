@@ -1,0 +1,287 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Configuración — VTRADING CRM</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon">📊</div><div><div class="logo-text">VTRADING</div><div class="logo-sub">CRM Call Center</div></div></div>
+    <nav class="sidebar-nav">
+      <span class="nav-section-label">Principal</span>
+      <a href="/dashboard" class="nav-item"><span class="icon">🏠</span> Dashboard</a>
+      <a href="/pages/prospectos.html" class="nav-item"><span class="icon">👥</span> Prospectos</a>
+      <a href="/pages/llamadas.html" class="nav-item"><span class="icon">📞</span> Llamadas</a>
+      <a href="/pages/agenda.html" class="nav-item"><span class="icon">📅</span> Agenda <span class="badge" id="badge-seguimientos" style="display:none">0</span></a>
+      <span class="nav-section-label">Análisis</span>
+      <a href="/pages/reportes.html" class="nav-item"><span class="icon">📈</span> Reportes</a>
+      <span class="nav-section-label">Configuración</span>
+      <a href="/pages/configuracion.html" class="nav-item active"><span class="icon">⚙️</span> Configuración</a>
+      <a href="/pages/microsip.html" class="nav-item"><span class="icon">🔗</span> Microsip</a>
+    </nav>
+    <div class="sidebar-footer"><div class="user-card" onclick="if(confirm('¿Cerrar sesión?'))logout()"><div class="user-avatar" id="userAvatar">A</div><div class="user-info"><div class="user-name" id="userName">…</div><div class="user-role" id="userRole">…</div></div></div></div>
+  </aside>
+
+  <header class="topbar">
+    <div><div class="topbar-title">Configuración</div><div class="topbar-subtitle">Gestión de usuarios y sistema</div></div>
+    <div class="topbar-right"><button class="btn btn-secondary btn-sm" onclick="logout()">Salir</button></div>
+  </header>
+
+  <main class="main-content">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+
+      <!-- Usuarios -->
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <div class="card-title" style="margin:0">👥 Usuarios / Agentes</div>
+          <button class="btn btn-primary btn-sm" onclick="abrirNuevoUsuario()">+ Nuevo usuario</button>
+        </div>
+        <div id="listaUsuarios"><div class="loading-overlay"><div class="spinner"></div></div></div>
+      </div>
+
+      <!-- Microsip -->
+      <div class="card">
+        <div class="card-title">🔗 Integración Microsip</div>
+        <div style="background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);border-radius:var(--radius);padding:12px;margin-bottom:16px;font-size:13px;color:#fbbf24">
+          ⚠️ La integración con Microsip se conecta directamente a la base de datos Firebird. Solo lectura para mayor seguridad.
+        </div>
+        <div id="configMicrosip">
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label">Habilitar integración</label>
+            <select class="form-control" id="cfgHabilitado">
+              <option value="0">❌ Deshabilitado</option>
+              <option value="1">✅ Habilitado</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label">Host / IP del servidor Microsip</label>
+            <input class="form-control" id="cfgHost" placeholder="localhost o 192.168.1.x">
+          </div>
+          <div class="form-group" style="margin-bottom:12px">
+            <label class="form-label">Ruta del archivo .fdb</label>
+            <input class="form-control" id="cfgDbPath" placeholder="C:\Microsip\Empresa\EMPRESA.fdb">
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="form-label">Usuario Firebird</label>
+              <input class="form-control" id="cfgUser" placeholder="SYSDBA">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contraseña</label>
+              <input class="form-control" type="password" id="cfgPass" placeholder="masterkey">
+            </div>
+          </div>
+          <button class="btn btn-primary" style="margin-top:16px;width:100%" onclick="guardarConfigMicrosip()">💾 Guardar configuración</button>
+        </div>
+      </div>
+
+      <!-- Nombre empresa -->
+      <div class="card">
+        <div class="card-title">🏢 Configuración general</div>
+        <div class="form-group" style="margin-bottom:16px">
+          <label class="form-label">Nombre de la empresa</label>
+          <input class="form-control" id="cfgEmpresa" placeholder="VTRADING">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="guardarEmpresa()">💾 Guardar</button>
+      </div>
+
+      <!-- Cambiar contraseña propia -->
+      <div class="card">
+        <div class="card-title">🔑 Cambiar mi contraseña</div>
+        <div class="form-group" style="margin-bottom:12px">
+          <label class="form-label">Contraseña actual</label>
+          <input class="form-control" type="password" id="passActual">
+        </div>
+        <div class="form-group" style="margin-bottom:12px">
+          <label class="form-label">Nueva contraseña</label>
+          <input class="form-control" type="password" id="passNueva">
+        </div>
+        <div class="form-group" style="margin-bottom:16px">
+          <label class="form-label">Confirmar nueva contraseña</label>
+          <input class="form-control" type="password" id="passConfirmar">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="cambiarPass()">🔑 Cambiar contraseña</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Modal nuevo/editar usuario -->
+<div class="modal-overlay" id="modalUsuario">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalUTitle">Nuevo Usuario</div>
+      <button class="modal-close" onclick="cerrarModal()">×</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">Nombre completo *</label>
+        <input class="form-control" id="uNombre">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email *</label>
+        <input class="form-control" id="uEmail" type="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Contraseña <span id="passReqLabel">(requerida)</span></label>
+        <input class="form-control" id="uPass" type="password" placeholder="Mínimo 6 caracteres">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Rol</label>
+        <select class="form-control" id="uRol">
+          <option value="agente">Agente</option>
+          <option value="supervisor">Supervisor</option>
+          <option value="admin">Administrador</option>
+        </select>
+      </div>
+      <div class="form-group" id="activoGroup" style="display:none">
+        <label class="form-label">Estado</label>
+        <select class="form-control" id="uActivo">
+          <option value="1">✅ Activo</option>
+          <option value="0">❌ Inactivo</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarUsuario()" id="btnGuardarU">💾 Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+<script src="/js/utils.js"></script>
+<script>
+let editandoUsuarioId = null;
+
+async function init() {
+  const u = await loadSidebarUser();
+  if (!u) { window.location.href='/'; return; }
+  if (u.rol !== 'admin') { window.location.href='/dashboard'; return; }
+  cargarUsuarios();
+  cargarConfig();
+}
+
+async function cargarUsuarios() {
+  const users = await api('/api/usuarios');
+  const rolLabel = {admin:'🛡 Admin', supervisor:'👁 Supervisor', agente:'📞 Agente'};
+  document.getElementById('listaUsuarios').innerHTML = (users||[]).map(u => `
+    <div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+      <div class="user-avatar" style="width:36px;height:36px;font-size:14px;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--purple));display:flex;align-items:center;justify-content:center;flex-shrink:0;color:white;font-weight:700">
+        ${u.nombre.charAt(0)}
+      </div>
+      <div style="flex:1">
+        <div style="font-weight:600;font-size:13px">${u.nombre}</div>
+        <div style="font-size:11px;color:var(--text-muted)">${u.email}</div>
+      </div>
+      <span class="badge ${u.activo?'badge-green':'badge-red'}">${u.activo?'Activo':'Inactivo'}</span>
+      <span class="badge badge-purple" style="font-size:10px">${rolLabel[u.rol]||u.rol}</span>
+      <button class="btn btn-secondary btn-sm" onclick="editarUsuario(${u.id})">✏️</button>
+    </div>`).join('');
+}
+
+async function cargarConfig() {
+  const cfg = await api('/api/microsip/config');
+  if (!cfg) return;
+  document.getElementById('cfgHabilitado').value = cfg.microsip_habilitado||'0';
+  document.getElementById('cfgHost').value = cfg.microsip_host||'';
+  document.getElementById('cfgDbPath').value = cfg.microsip_db_path||'';
+  document.getElementById('cfgUser').value = cfg.microsip_usuario||'SYSDBA';
+  document.getElementById('cfgEmpresa').value = cfg.nombre_empresa||'VTRADING';
+}
+
+async function guardarConfigMicrosip() {
+  try {
+    await api('/api/microsip/config', { method:'PUT', body: JSON.stringify({
+      microsip_habilitado: document.getElementById('cfgHabilitado').value,
+      microsip_host: document.getElementById('cfgHost').value,
+      microsip_db_path: document.getElementById('cfgDbPath').value,
+      microsip_usuario: document.getElementById('cfgUser').value,
+      microsip_password: document.getElementById('cfgPass').value,
+    })});
+    toast('Configuración de Microsip guardada ✓', 'success');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function guardarEmpresa() {
+  try {
+    await api('/api/microsip/config', { method:'PUT', body: JSON.stringify({ nombre_empresa: document.getElementById('cfgEmpresa').value }) });
+    toast('Nombre de empresa actualizado ✓', 'success');
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function cambiarPass() {
+  const actual = document.getElementById('passActual').value;
+  const nueva = document.getElementById('passNueva').value;
+  const conf = document.getElementById('passConfirmar').value;
+  if (nueva !== conf) { toast('Las contraseñas no coinciden', 'error'); return; }
+  if (nueva.length < 6) { toast('La contraseña debe tener al menos 6 caracteres', 'error'); return; }
+  try {
+    await api('/api/usuarios/me/password', { method:'PATCH', body: JSON.stringify({ actual, nueva }) });
+    toast('Contraseña actualizada ✓', 'success');
+    document.getElementById('passActual').value = '';
+    document.getElementById('passNueva').value = '';
+    document.getElementById('passConfirmar').value = '';
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+function abrirNuevoUsuario() {
+  editandoUsuarioId = null;
+  document.getElementById('modalUTitle').textContent = '+ Nuevo Usuario';
+  document.getElementById('uNombre').value = '';
+  document.getElementById('uEmail').value = '';
+  document.getElementById('uPass').value = '';
+  document.getElementById('uRol').value = 'agente';
+  document.getElementById('activoGroup').style.display = 'none';
+  document.getElementById('passReqLabel').textContent = '(requerida)';
+  document.getElementById('modalUsuario').classList.add('open');
+}
+
+async function editarUsuario(id) {
+  const users = await api('/api/usuarios');
+  const u = users.find(x=>x.id===id);
+  if (!u) return;
+  editandoUsuarioId = id;
+  document.getElementById('modalUTitle').textContent = '✏️ Editar Usuario';
+  document.getElementById('uNombre').value = u.nombre;
+  document.getElementById('uEmail').value = u.email;
+  document.getElementById('uPass').value = '';
+  document.getElementById('uRol').value = u.rol;
+  document.getElementById('uActivo').value = u.activo ? '1' : '0';
+  document.getElementById('activoGroup').style.display = '';
+  document.getElementById('passReqLabel').textContent = '(dejar vacío para no cambiar)';
+  document.getElementById('modalUsuario').classList.add('open');
+}
+
+async function guardarUsuario() {
+  const btn = document.getElementById('btnGuardarU'); btn.disabled = true;
+  const nombre = document.getElementById('uNombre').value;
+  const email = document.getElementById('uEmail').value;
+  const pass = document.getElementById('uPass').value;
+  const rol = document.getElementById('uRol').value;
+  if (!nombre || !email) { toast('Nombre y email son requeridos', 'error'); btn.disabled=false; return; }
+  if (!editandoUsuarioId && !pass) { toast('La contraseña es requerida para nuevos usuarios', 'error'); btn.disabled=false; return; }
+  try {
+    if (editandoUsuarioId) {
+      await api(`/api/usuarios/${editandoUsuarioId}`, { method:'PUT', body: JSON.stringify({
+        nombre, email, rol, activo: parseInt(document.getElementById('uActivo').value),
+        ...(pass && { password: pass })
+      })});
+      toast('Usuario actualizado ✓', 'success');
+    } else {
+      await api('/api/usuarios', { method:'POST', body: JSON.stringify({ nombre, email, password: pass, rol }) });
+      toast('Usuario creado ✓', 'success');
+    }
+    cerrarModal(); cargarUsuarios();
+  } catch(e) { toast(e.message, 'error'); }
+  btn.disabled = false;
+}
+
+function cerrarModal() { document.getElementById('modalUsuario').classList.remove('open'); }
+document.getElementById('modalUsuario').addEventListener('click', e => { if(e.target===e.currentTarget) cerrarModal(); });
+init();
+</script>
+</body>
+</html>
